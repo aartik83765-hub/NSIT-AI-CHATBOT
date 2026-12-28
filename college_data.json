@@ -1,0 +1,29 @@
+{
+  "college_name": "Netaji Subhash Institute of Polytechnic",
+  "short_name": "NSIT Bihta",
+  "location": "Bihta, Bihar, India",
+  "description": "A polytechnic institute. This assistant provides information about the institute and student support.",
+  "departments": [
+    {
+      "name": "Computer Science and Engineering",
+      "short_name": "CSE"
+    }
+  ],
+  "courses": [],
+  "admission": {
+    "details": "Please confirm current admission details with the college office.",
+    "official_dates": "Not verified"
+  },
+  "examination": {
+    "routine": "Please check the latest official college notice."
+  },
+  "contact": {
+    "phone": "Not verified",
+    "email": "Not verified",
+    "website": "Not verified"
+  },
+  "rules": [
+    "Students should follow official college notices.",
+    "Students should verify important information with the college office."
+  ]
+}
