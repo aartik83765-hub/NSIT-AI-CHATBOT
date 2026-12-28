@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+ <link rel="stylesheet" href="/static/style.css">
+    <script src="/static/script.js" defer></script>
+
+    <title>NSIT AI</title>
+    
+</head>
+
+<body>
+
+<div class="app">
+
+    <aside class="sidebar">
+        <div class="brand">
+            <div class="logo">N</div>
+            <div>
+                <h2>NSIT AI</h2>
+                <small>SMART CAMPUS</small>
+            </div>
+        </div>
+
+        <button class="new-chat" onclick="newChat()">
+            + New Conversation
+        </button>
+
+        <div class="side-label">MENU</div>
+
+        <button class="nav active">✦ AI Assistant</button>
+        <button class="nav" onclick="showHistory()">
+            ◷ Chat History
+        </button>
+        <button class="nav" onclick="showCollegeInfo()">
+            ◈ College Information
+        </button>
+
+        <div class="sidebar-bottom">
+            <div class="online-dot"></div>
+            <span>AI System Online</span>
+            <p>Netaji Subhash Institute of Polytechnic</p>
+        </div>
+    </aside>
+
+    <main class="main">
+
+        <header>
+            <div>
+                <h3>AI Campus Assistant</h3>
+                <small>Your intelligent college companion</small>
+            </div>
+
+            <div class="status">
+                <span></span> Online
+            </div>
+        </header>
+
+        <section class="chat-area" id="chatArea">
+
+            <div class="welcome" id="welcome">
+
+                <div class="welcome-icon">✦</div>
+
+                <h1>Welcome to <span>NSIT AI</span></h1>
+
+                <p>
+                    Your Smart Campus Assistant.
+                    Ask anything about college information,
+                    courses, admissions and student support.
+                </p>
+
+                <div class="suggestions">
+
+                    <button onclick="askSuggestion('Tell me about NSIT Bihta')">
+                        🏫 College Information
+                    </button>
+
+                    <button onclick="askSuggestion('Tell me about CSE')">
+                        💻 CSE Department
+                    </button>
+
+                    <button onclick="askSuggestion('How can I get admission information?')">
+                        🎓 Admission Help
+                    </button>
+
+                    <button onclick="askSuggestion('How can I prepare for exams?')">
+                        📚 Exam Assistant
+                    </button>
+
+                </div>
+            </div>
+
+        </section>
+
+        <div class="input-wrapper">
+
+            <div class="input-box">
+
+                <textarea
+                    id="userInput"
+                    placeholder="Ask NSIT AI anything..."
+                    rows="1"
+                    maxlength="2000"
+                    onkeydown="handleKey(event)"
+                ></textarea>
+
+                <button id="sendBtn" onclick="sendMessage()">
+                    ➤
+                </button>
+
+            </div>
+
+            <p class="disclaimer">
+                NSIT AI can make mistakes. Verify important
+                college information from official sources.
+            </p>
+
+        </div>
+
+    </main>
+
+</div>
+
+<script src="/static/script.js"></script>
+
+</body>
+</html>
+
+const chatArea = document.getElementById("chatArea");
+const userInput = document.getElementById("userInput");
+const sendBtn = document.getElementById("sendBtn");
+
+let conversationHistory = [];
+let isSending = false;
+
+function addMessage(text, sender) {
+
+    const welcome = document.getElementById("welcome");
+
+    if (welcome) {
+        welcome.remove();
+    }
+
+    const message = document.createElement("div");
+    message.className = `message ${sender}`;
+
+    const avatar = document.createElement("div");
+    avatar.className = "avatar";
+    avatar.textContent = sender === "user" ? "U" : "✦";
+
+    const bubble = document.createElement("div");
+    bubble.className = "bubble";
+
+    // Safe text rendering
+    bubble.textContent = text;
+
+    message.appendChild(avatar);
+    message.appendChild(bubble);
+
+    chatArea.appendChild(message);
+
+    chatArea.scrollTop = chatArea.scrollHeight;
+
+    return bubble;
+}
+
+async function sendMessage() {
+
+    if (isSending) return;
+
+    const message = userInput.value.trim();
+
+    if (!message) return;
+
+    isSending = true;
+    sendBtn.disabled = true;
+
+    addMessage(message, "user");
+
+    userInput.value = "";
+
+    const typing = addMessage("NSIT AI is thinking...", "bot");
+
+    try {
+
+        const response = await fetch("/api/chat", {
+
+            method: "POST",
+
+            headers: {
+                "Content-Type": "application/json"
+            },
+
+            body: JSON.stringify({
+                message: message,
+                history: conversationHistory
+            })
+
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.detail || "Server error");
+        }
+
+        typing.textContent = data.reply;
+
+        conversationHistory.push(
+            { role: "user", content: message },
+            { role: "assistant", content: data.reply }
+        );
+
+        conversationHistory = conversationHistory.slice(-16);
+
+    } catch (error) {
+
+        typing.textContent =
+            "Sorry! " + error.message +
+            "\nPlease try again.";
+
+    } finally {
+
+        isSending = false;
+        sendBtn.disabled = false;
+        userInput.focus();
+
+    }
+}
+
+function askSuggestion(question) {
+
+    userInput.value = question;
+    sendMessage();
+
+}
+
+function handleKey(event) {
+
+    if (event.key === "Enter" && !event.shiftKey) {
+
+        event.preventDefault();
+        sendMessage();
+
+    }
+
+}
+
+function newChat() {
+
+    conversationHistory = [];
+    chatArea.innerHTML = "";
+
+    const welcome = document.createElement("div");
+
+    welcome.className = "welcome";
+    welcome.id = "welcome";
+
+    welcome.innerHTML = `
+        <div class="welcome-icon">✦</div>
+        <h1>Welcome to <span>NSIT AI</span></h1>
+        <p>Your Smart Campus Assistant.
+        Ask anything about college information,
+        courses, admissions and student support.</p>
+        <div class="suggestions">
+            <button onclick="askSuggestion('Tell me about NSIT Bihta')">
+                🏫 College Information
+            </button>
+            <button onclick="askSuggestion('Tell me about CSE')">
+                💻 CSE Department
+            </button>
+            <button onclick="askSuggestion('How can I get admission information?')">
+                🎓 Admission Help
+            </button>
+            <button onclick="askSuggestion('How can I prepare for exams?')">
+                📚 Exam Assistant
+            </button>
+        </div>
+    `;
+
+    chatArea.appendChild(welcome);
+
+}
+
+async function showHistory() {
+
+    try {
+
+        const response = await fetch("/api/history");
+        const records = await response.json();
+
+        chatArea.innerHTML = "";
+
+        if (records.length === 0) {
+            addMessage("No previous conversations found.", "bot");
+            return;
+        }
+
+        records.reverse().forEach(record => {
+
+            addMessage(record.user_message, "user");
+            addMessage(record.bot_response, "bot");
+
+        });
+
+    } catch (error) {
+
+        addMessage("Unable to load chat history.", "bot");
+
+    }
+
+}
+
+async function showCollegeInfo() {
+
+    try {
+
+        const response = await fetch("/api/college");
+        const data = await response.json();
+
+        addMessage(
+            "College: " + data.college_name +
+            "\nShort Name: " + data.short_name +
+            "\nLocation: " + data.location +
+            "\nDescription: " + data.description +
+            "\nDepartments: " +
+            data.departments.map(d => d.name).join(", "),
+            "bot"
+        );
+
+    } catch (error) {
+
+    * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    background: #080c18;
+    color: #f3f5ff;
+    font-family: Arial, sans-serif;
+}
+
+.app {
+    display: flex;
+    min-height: 100vh;
+}
+
+.sidebar {
+    width: 260px;
+    background: #101629;
+    border-right: 1px solid #242e48;
+    padding: 25px 18px;
+    display: flex;
+    flex-direction: column;
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 35px;
+}
+
+.logo {
+    width: 43px;
+    height: 43px;
+    border-radius: 13px;
+    background: linear-gradient(135deg, #795bff, #00d4d8);
+    display: grid;
+    place-items: center;
+    font-size: 23px;
+    font-weight: bold;
+}
+
+.brand h2 {
+    font-size: 20px;
+}
+
+.brand small {
+    color: #8c9bb9;
+    font-size: 10px;
+    letter-spacing: 2px;
+}
+
+.new-chat {
+    background: linear-gradient(100deg, #7059ec, #3a8cce);
+    border: none;
+    border-radius: 10px;
+    padding: 14px;
+    color: white;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.side-label {
+    color: #7887a4;
+    font-size: 11px;
+    margin: 35px 0 12px;
+    letter-spacing: 2px;
+}
+
+.nav {
+    background: transparent;
+    border: none;
+    color: #aab6d0;
+    padding: 14px;
+    text-align: left;
+    cursor: pointer;
+    border-radius: 9px;
+    margin-bottom: 7px;
+}
+
+.nav.active, .nav:hover {
+    background: #202b48;
+    color: #ffffff;
+}
+
+.sidebar-bottom {
+    margin-top: auto;
+    color: #9ca9c2;
+    font-size: 12px;
+    line-height: 2;
+}
+
+.sidebar-bottom p {
+    color: #64738e;
+}
+
+.online-dot, .status span {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    background: #2ee5a0;
+    border-radius: 50%;
+    margin-right: 7px;
+}
+
+.main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+header {
+    height: 80px;
+    border-bottom: 1px solid #202b40;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0 35px;
+}
+
+header h3 {
+    font-size: 17px;
+    margin-bottom: 5px;
+}
+
+header small {
+    color: #8290ad;
+}
+
+.status {
+    color: #46dfa8;
+    font-size: 12px;
+}
+
+.chat-area {
+    flex: 1;
+    overflow-y: auto;
+    padding: 35px 8%;
+}
+
+.welcome {
+    max-width: 720px;
+    margin: 65px auto 25px;
+    text-align: center;
+}
+
+.welcome-icon {
+    width: 65px;
+    height: 65px;
+    display: grid;
+    place-items: center;
+    margin: auto auto 22px;
+    border-radius: 20px;
+    background: linear-gradient(135deg, #795bff, #00cbd4);
+    font-size: 32px;
+}
+
+.welcome h1 {
+    font-size: 32px;
+    margin-bottom: 15px;
+}
+
+.welcome h1 span {
+    color: #8b83ff;
+}
+
+.welcome p {
+    color: #9caac5;
+    line-height: 1.8;
+    max-width: 550px;
+    margin: auto;
+}
+
+.suggestions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-top: 35px;
+}
+
+.suggestions button {
+    background: #131d33;
+    border: 1px solid #293957;
+    color: #dce5fa;
+    padding: 17px 10px;
+    border-radius: 12px;
+    cursor: pointer;
+}
+
+.suggestions button:hover {
+    border-color: #8173ff;
+    background: #202b49;
+}
+
+.message {
+    display: flex;
+    gap: 12px;
+    margin: 20px 0;
+    align-items: flex-start;
+}
+
+.message.user {
+    flex-direction: row-reverse;
+}
+
+.avatar {
+    min-width: 35px;
+    height: 35px;
+    border-radius: 11px;
+    display: grid;
+    place-items: center;
+    background: #6559dc;
+}
+
+.message.bot .avatar {
+    background: #087d91;
+}
+
+.bubble {
+    max-width: 80%;
+    background: #16223a;
+    padding: 14px 17px;
+    border-radius: 13px;
+    line-height: 1.7;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.message.user .bubble {
+    background: #34316e;
+}
+
+.input-wrapper {
+    padding: 15px 8% 22px;
+}
+
+.input-box {
+    max-width: 850px;
+    margin: auto;
+    background: #131e34;
+    border: 1px solid #354567;
+    border-radius: 15px;
+    padding: 10px 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+textarea {
+    flex: 1;
+    background: transparent;
+    color: white;
+    border: none;
+    outline: none;
+    resize: none;
+    font-size: 15px;
+    padding: 10px;
+    font-family: inherit;
+}
+
+#sendBtn {
+    width: 42px;
+    height: 42px;
+    background: linear-gradient(135deg, #765bfa, #00b9d2);
+    border: none;
+    border-radius: 12px;
+    color: white;
+    cursor: pointer;
+    font-size: 20px;
+}
+
+#sendBtn:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+}
+
+.disclaimer {
+    color: #71809c;
+    text-align: center;
+    font-size: 11px;
+    margin-top: 12px;
+}
+
+@media(max-width:700px) {
+    .sidebar {
+        display: none;
+    }
+
+    header {
+        padding: 0 17px;
+    }
+
+    .chat-area {
+        padding: 20px 14px;
+    }
+
+    .welcome {
+        margin-top: 55px;
+    }
+
+    .welcome h1 {
+        font-size: 25px;
+    }
+
+    .suggestions {
+        grid-template-columns: 1fr;
+    }
+
+    .input-wrapper {
+        padding: 12px;
+    }
+
+    .bubble {
+        max-width: 88%;
+    }
+}
+
+        addMessage("Unable to load college information.", "bot");
+
+    }
+
+}
